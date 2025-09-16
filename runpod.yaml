@@ -1,0 +1,60 @@
+# RunPod Configuration File
+name: blip2-metadata-generator
+description: BLIP-2 model for generating stock photo metadata
+
+# Docker configuration
+docker:
+  base_image: pytorch/pytorch:2.0.1-cuda11.8-cudnn8-runtime
+  dockerfile_path: Dockerfile
+
+# GPU Requirements
+gpu:
+  required: true
+  min_vram: 24  # GB - BLIP-2 2.7B needs ~15GB
+  preferred_types:
+    - NVIDIA RTX 4090
+    - NVIDIA A40
+    - NVIDIA A100
+
+# Resources
+resources:
+  min_memory: 32  # GB RAM
+  min_cpu: 4      # CPU cores
+  storage: 50     # GB storage for model weights
+
+# Serverless Configuration
+serverless:
+  max_workers: 3
+  idle_timeout: 5  # seconds
+  max_runtime: 300  # seconds per job
+
+# Environment Variables
+env_vars:
+  - HF_HOME=/runpod-volume/huggingface
+  - TRANSFORMERS_CACHE=/runpod-volume/transformers_cache
+  - TORCH_HOME=/runpod-volume/torch
+
+# Scaling
+scaling:
+  min_workers: 0
+  max_workers: 3
+  target_queue_size: 1
+
+# Health Check
+health_check:
+  enabled: true
+  path: /health
+  interval: 30  # seconds
+
+# Model Configuration
+model:
+  name: Salesforce/blip2-opt-2.7b
+  precision: float16
+  max_batch_size: 1
+
+# Endpoints
+endpoints:
+  - name: generate_metadata
+    path: /
+    method: POST
+    timeout: 60
